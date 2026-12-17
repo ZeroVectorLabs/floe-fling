@@ -1,4 +1,4 @@
-const popup=$('popup'),teams=['Penguins','Seals']
+const popup=$('popup'),teams=['Sunshine','Coral']
 let mode='solo',side=0,units,aim,moving,over,turn,me=0,sound=true,audio,peer,conn,timeout,cpuTimer,simTimer,pending
 function tone(freq){
  if(!sound)return
@@ -15,10 +15,10 @@ function count(t){return units.filter(p=>p.team===t&&p.alive).length}
 function mine(){return mode==='local'||side===me}
 function label(t){return mode==='local'?teams[t]:t===me?'Your':mode==='solo'?'CPU':'Rival'}
 function drawUI(){
- $('penguins').textContent='Penguins · '+count(0)
- $('seals').textContent='Seals · '+count(1)
+ $('penguins').textContent='Sunshine · '+count(0)
+ $('seals').textContent='Coral · '+count(1)
  $('turn').textContent=over?'Finished':moving?'Sliding…':label(side)+(mode==='local'?' to shoot':side===me?' turn':'’s turn')
- $('message').textContent=over?'Choose restart to play again':moving?'Hang on to the ice!':mine()?'Pull back a '+(side?'seal':'penguin')+' and release to launch!':mode==='solo'?'Seals are lining up a shot…':'Waiting for your friend…'
+ $('message').textContent=over?'Choose restart to play again':moving?'Making waves!':mine()?'Pull back a '+(side?'pink':'yellow')+' float and release!':mode==='solo'?'Coral is lining up a shot…':'Waiting for your friend…'
  for(let name of ['solo','local','online'])$(name).classList.toggle('active',mode===name)
 }
 function btn(name,fn,active=false){
@@ -45,7 +45,7 @@ function settle(){
  drawUI()
  if(over){
  let winner=count(0)>count(1)?0:1
- dialog(count(0)===count(1)?'Draw!':teams[winner]+' win!', '<p>'+count(0)+' penguins and '+count(1)+' seals remain.</p>',btn('View ice',()=>popup.close()),btn(mode==='online'?'New room':'Play again',()=>mode==='online'?lobby():start(mode),true))
+ dialog(count(0)===count(1)?'Draw!':teams[winner]+' win!', '<p>'+count(0)+' yellow and '+count(1)+' pink floats remain.</p>',btn('View pool',()=>popup.close()),btn(mode==='online'?'New room':'Play again',()=>mode==='online'?lobby():start(mode),true))
  }else if(mode==='solo'&&side){
  cpuTimer=setTimeout(()=>{
   aim=plan(units)
@@ -85,14 +85,14 @@ ice.onpointerdown=e=>{
  const p=units.find(p=>p.alive&&p.team===side&&Math.hypot(p.x-x,p.y-y)<p.r+14)
  if(!p)return
  ice.setPointerCapture(e.pointerId)
- aim={id:p.id,x:0,y:0,pointer:e.pointerId}
+ $('message').textContent=species[p.id%8]+' · Pull to aim';aim={id:p.id,x:0,y:0,pointer:e.pointerId}
  tone(530)
 }
 ice.onpointermove=e=>{
  if(aim?.pointer!==e.pointerId)return
  const [x,y]=point(e),p=units[aim.id]
  aim.x=p.x-x;aim.y=p.y-y
- $('message').textContent='Power · '+Math.min(100,Math.round(Math.hypot(aim.x,aim.y)/1.55))+'%'
+ $('message').textContent=species[aim.id%8]+' · Power · '+Math.min(100,Math.round(Math.hypot(aim.x,aim.y)/1.55))+'%'
 }
 ice.onpointerup=e=>{
  if(aim?.pointer!==e.pointerId)return
@@ -102,7 +102,7 @@ ice.onpointerup=e=>{
 ice.onpointercancel=e=>{if(aim?.pointer===e.pointerId){aim=null;drawUI()}}
 $('audio').onclick=()=>{sound=!sound;$('audio').textContent=sound?'♫':'×';tone(750)}
 const back=()=>btn('Back',()=>popup.close())
-$('help').onclick=()=>dialog('How to play','<p>Take turns launching one animal. Pull it away from your target and release. The arrow shows direction and strength. Let go near the center to cancel.</p><p>Small animals slide farther. Big ones hit harder. Knock the other team off the ice while keeping yours safe. After 120 shots, the larger team wins.</p>',back())
+$('help').onclick=()=>dialog('How to play','<p>Take turns launching one animal. Pull it away from your target and release. The arrow shows direction and strength. Let go near the center to cancel.</p><p>Small animals slide farther. Big ones hit harder. Knock the other team past the pool border while keeping yours safe. After 120 shots, the larger team wins.</p>',back())
 function change(fn){
  if(over||(!moving&&!turn&&mode!=='online'))return fn()
  dialog('Leave match?','<p>This ends the current game.</p>',back(),btn('Continue',fn,true))
@@ -125,7 +125,7 @@ function lobby(){
 function connect(code){
  const host=!code
  if(host)code=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('')
- const id='floe-fling-zvl-1-'+code,local=peer=host?new Peer(id):new Peer()
+ const id='pool-zvl-2-'+code,local=peer=host?new Peer(id):new Peer()
  let busy=false
  const cancel=()=>btn('Cancel',()=>start())
  dialog('Connecting…','',cancel())

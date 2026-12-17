@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Floe Fling · Penguins vs Seals</title>
-<link rel="stylesheet" href="ice.css">
+<title>Splash Safari · Pool Party</title>
+<link rel="stylesheet" href="ice.css?v=2">
 <body>
 <canvas id="sea" aria-hidden="true"></canvas>
-<header><button id="audio" aria-label="Toggle sound">♫</button><h1>FLOE <span>FLING</span></h1><button id="help" aria-label="How to play">?</button></header>
+<header><button id="audio" aria-label="Toggle sound">♫</button><h1>SPLASH <span>SAFARI</span></h1><button id="help" aria-label="How to play">?</button></header>
 <main>
 <div class="score"><div id="penguins"></div><div id="turn" aria-live="polite"></div><div id="seals"></div></div>
 <canvas width="1920" height="1240" id="ice" aria-label="Drag a member of your team backwards, then release to shoot"></canvas>
-<div id="message">Pull back a penguin and release to launch!</div>
+<div id="message">Pull back a float and release to launch!</div>
 </main>
 <nav><button id="solo" class="active">Solo</button><button id="local">Pass & Play</button><button id="online">Online</button><button id="reset" aria-label="Restart">↻</button></nav>
 <dialog id="popup"></dialog>
-<script src="peerjs.min.js"></script><script src="physics.js"></script><script src="draw.js"></script><script src="play.js"></script>
+<script src="peerjs.min.js"></script><script src="physics.js?v=2"></script><script src="draw.js?v=2"></script><script src="play.js?v=2"></script>
 </body></html>

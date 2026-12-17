@@ -29,3 +29,17 @@ input{background:white;text-transform:uppercase;letter-spacing:3px;width:140px;p
 #code{font-size:34px;letter-spacing:6px;user-select:text}
 @media(max-width:650px){header,main{width:100%}nav{gap:6px}button{padding:10px 12px;font-size:14px}.score{width:98%}.score>div{font-size:12px}#penguins,#seals{padding:8px 1px}header button,#reset{width:35px;height:35px;font-size:19px}body{gap:26px}}
 @media(max-height:520px) and (orientation:landscape){body{padding:3px;gap:4px}header{position:absolute;top:4px;width:100%}h1{display:none}main{width:113svh}nav{position:absolute;right:1%;flex-direction:column}nav button{padding:8px;font-size:12px}.score>div{font-size:12px}}
+body{background:#ffdc9e url(resort.svg) center/cover fixed;color:#122e55}
+#sea{display:none}
+header,main{width:min(98vw,111svh,1320px)}
+h1{color:#fff;letter-spacing:-.055em;font-weight:1000}
+h1 span{color:#ffcf28}
+.score{width:96%;padding:0 0 8px}
+#turn,#message{text-shadow:none}
+#turn{background:#fff9e7;border-radius:30px;padding:6px 1px;max-width:32%;box-shadow:0 3px #b3694233}
+#message{margin:10px auto 0;padding:6px 16px;width:fit-content;border-radius:24px;background:#fff9e7}
+#penguins,#seals{color:#142840;border:2px solid white;box-shadow:0 4px #56252336}
+#penguins{background:#ffda38}#seals{background:#ff719a}
+#ice{border-radius:8% / 12%;box-shadow:0 9px 14px #6b463f55}
+@media(max-width:650px){body{background-size:auto 100%;gap:18px}#message{font-size:13px}header{padding:0 2%}}
+@media(max-height:520px) and (orientation:landscape){#message{margin-top:3px}body{gap:2px}}
