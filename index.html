@@ -9,6 +9,16 @@ header .mix button{font:800 17px Arial;width:34px;height:35px;letter-spacing:0}
 header .mix button+button{font-size:11px}
 #music[aria-pressed=false]{opacity:.72}
 @media(max-width:450px){header h1{font-size:clamp(16px,5.4vw,24px)}header .mix button{width:30px;height:32px}}
+
+.all-games{display:block;align-self:center;justify-self:center;width:fit-content;padding:8px 16px;border-radius:18px;background:#fff9e8;color:#173653;border:2px solid currentColor;box-shadow:0 3px #173653;font:700 14px/1.2 Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.all-games:hover,.all-games:focus-visible{background:#ffe494;text-decoration:underline}
+
+@media(max-aspect-ratio:13/10),(max-width:760px){
+ nav{flex-wrap:wrap;justify-content:center;max-width:100%}
+ .all-games{margin:6px 28% 0}
+}
+@media(max-aspect-ratio:4/5){body{--pool:min(98vw,calc((100svh - 226px)*.64583))}}
+@media(max-height:520px) and (orientation:landscape){nav .all-games{margin:0;font-size:11px;padding:6px}}
 </style>
 <body>
 <canvas id="sea" aria-hidden="true"></canvas>
@@ -18,7 +28,9 @@ header .mix button+button{font-size:11px}
 <canvas width="1920" height="1240" id="ice" aria-label="Drag a member of your team backwards, then release to shoot"></canvas>
 <div id="message">Pull back a float and release to launch!</div>
 </main>
-<nav><button id="solo" class="active">Solo</button><button id="local">Pass & Play</button><button id="online">Online</button><button id="rescue" aria-pressed="true">Rescue</button><button id="reset" aria-label="Restart">↻</button></nav>
+<nav><button id="solo" class="active">Solo</button><button id="local">Pass & Play</button><button id="online">Online</button><button id="rescue" aria-pressed="true">Rescue</button><button id="reset" aria-label="Restart">↻</button>
+<a class="all-games" href="https://levi69.org/#games">← All games</a>
+</nav>
 <dialog id="popup"></dialog>
 <script src="peerjs.min.js"></script><script src="physics.js?v=5"></script><script src="draw.js?v=6"></script><script src="play.js?v=6"></script>
 <script src="music.js?v=2"></script></body></html>
