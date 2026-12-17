@@ -1,5 +1,6 @@
 const popup=$('popup'),teams=['Sunshine','Coral']
 let mode='solo',side=0,units,aim,moving,over,turn,me=0,sound=true,audio,peer,conn,timeout,cpuTimer,simTimer,pending
+let layoutSeed,rescue=true,preference=true
 function tone(freq){
  if(!sound)return
  try{
@@ -15,6 +16,9 @@ function count(t){return units.filter(p=>p.team===t&&p.alive).length}
 function mine(){return mode==='local'||side===me}
 function label(t){return mode==='local'?teams[t]:t===me?'Your':mode==='solo'?'CPU':'Rival'}
 function drawUI(){
+ $('rescue').setAttribute('aria-pressed',rescue)
+ $('rescue').textContent='Rescue '+(rescue?'on':'off')
+
  $('penguins').textContent='Sunshine · '+count(0)
  $('seals').textContent='Coral · '+count(1)
  $('turn').textContent=over?'Finished':moving?'Sliding…':label(side)+(mode==='local'?' to shoot':side===me?' turn':'’s turn')
@@ -33,22 +37,29 @@ function dialog(title,body,...buttons){
 function disconnect(){
  clearTimeout(timeout);const old=peer;peer=conn=null;old?.destroy()
 }
-function start(m='solo',t=0){
+function start(m='solo',t=0,rule=preference,seed=crypto.getRandomValues(new Uint32Array(1))[0]){
+ layoutSeed=seed
+ rescue=rule
  if(m!=='online')disconnect()
  clearTimeout(cpuTimer);clearTimeout(simTimer)
- mode=m;me=t;units=lineup();side=turn=0;pending=aim=null;moving=over=false;fx=[]
+ mode=m;me=t;units=lineup(layoutSeed);side=turn=0;pending=aim=null;moving=over=false;fx=[]
  popup.close();drawUI()
 }
-function settle(){
+function settle(shooter){
+ const revived=resolveRescues(units,shooter,rescue)
+ for(const p of revived)effect('rescue',p.x,p.y,p.id)
+
  moving=false;turn++;side=1-side
  over=!count(0)||!count(1)||turn>=120
  drawUI()
+ if(revived.length)$('message').textContent=revived.length===1?species[revived[0].id%8]+' is back!':revived.length+' animals rescued!'
+ else if(rescue&&units.some(p=>p.team===side&&p.heldBy!=null))$('message').textContent='Knock out a marked float to rescue your team!'
  if(over){
  let winner=count(0)>count(1)?0:1
  dialog(count(0)===count(1)?'Draw!':teams[winner]+' win!', '<p>'+count(0)+' yellow and '+count(1)+' pink floats remain.</p>',btn('View pool',()=>popup.close()),btn(mode==='online'?'New room':'Play again',()=>mode==='online'?lobby():start(mode),true))
  }else if(mode==='solo'&&side){
  cpuTimer=setTimeout(()=>{
-  aim=plan(units)
+  aim=plan(units,rescue)
   $('message').textContent='CPU · '+species[aim.id%8]+' · '+powerPercent(aim.x,aim.y)+'% power'
   cpuTimer=setTimeout(()=>fire(aim),680)
  },550)
@@ -65,7 +76,7 @@ function fire(shot){
   const now=performance.now()
   while(time<=now){
    time+=1000/120
-   if(!tick(units,effect)||++steps>=320){settle();return}
+   if(!tick(units,effect)||++steps>=320){settle(units[id]);return}
   }
   simTimer=setTimeout(advance,8)
  }
@@ -111,10 +122,17 @@ ice.onpointerup=e=>{
 ice.onpointercancel=e=>{if(aim?.pointer===e.pointerId){aim=null;drawUI()}}
 $('audio').onclick=()=>{sound=!sound;$('audio').textContent=sound?'♫':'×';tone(750)}
 const back=()=>btn('Back',()=>popup.close())
-$('help').onclick=()=>dialog('How to play','<p>Take turns launching one animal. Pull it away from your target and release. The arrow shows direction and strength. Return to your starting point to cancel. You can reach 100% power. In solo mode the CPU tops out at 85%.</p><p>Small animals slide farther. Big ones hit harder. Knock the other team past the pool border while keeping yours safe. After 120 shots, the larger team wins.</p>',back())
+$('help').onclick=()=>dialog('How to play','<p>Take turns launching one animal. Pull it away from your target and release. The arrow shows direction and strength. Return to your starting point to cancel. You can reach 100% power. In solo mode the CPU tops out at 85%.</p><p>Small animals slide farther. Big ones hit harder. Bounce off the striped rails. Knock the other team out through an open gap while keeping yours safe. After 120 shots, the larger team wins.</p>'+rescueInfo,back())
 function change(fn){
  if(over||(!moving&&!turn&&mode!=='online'))return fn()
  dialog('Leave match?','<p>This ends the current game.</p>',back(),btn('Continue',fn,true))
+}
+const rescueInfo='<p>Knock out a float marked with a life ring to bring back every teammate it eliminated. The number shows how many will return. If a marked float falls in on its own, its captives also return.</p>'
+$('rescue').onclick=()=>{
+ const toggle=()=>{preference=!rescue;start(mode)}
+ if(mode==='online')return dialog('Rescue '+(rescue?'on':'off'),rescueInfo+'<p>The host sets this rule before creating the room.</p>',back())
+ if(!over&&(moving||turn))return dialog('Change the rules?',rescueInfo+'<p>This starts a new match.</p>',back(),btn('Turn rescue '+(rescue?'off':'on'),toggle,true))
+ toggle()
 }
 $('solo').onclick=()=>change(()=>start())
 $('local').onclick=()=>change(()=>start('local'))
@@ -122,7 +140,7 @@ $('online').onclick=()=>change(lobby)
 $('reset').onclick=()=>change(()=>mode==='online'?lobby():start(mode))
 function lobby(){
  start()
- dialog('Play a friend','<div id="create"></div><p>Or enter a room code</p><input id="join" maxlength="6" placeholder="CODE" aria-label="Room code"><span id="go"></span><p id="error"></p>',back())
+ dialog('Play a friend','<p>Rescue '+(rescue?'on':'off')+' · Host sets the rules</p><div id="create"></div><p>Or enter a room code</p><input id="join" maxlength="6" placeholder="CODE" aria-label="Room code"><span id="go"></span><p id="error"></p>',back())
  $('create').append(btn('Create room',()=>connect(),true))
  function join(){
   const code=$('join').value.trim().toUpperCase()
@@ -134,7 +152,7 @@ function lobby(){
 function connect(code){
  const host=!code
  if(host)code=Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('')
- const id='pool-zvl-2-'+code,local=peer=host?new Peer(id):new Peer()
+ const id='pool-zvl-4-'+code,local=peer=host?new Peer(id):new Peer()
  let busy=false
  const cancel=()=>btn('Cancel',()=>start())
  dialog('Connecting…','',cancel())
@@ -157,11 +175,20 @@ function connect(code){
   busy=true;wait()
   c.on('open',()=>{
    if(local!==peer)return
-   clearTimeout(timeout);conn=c;start('online',host?0:1)
+   conn=c
+   if(host){
+    clearTimeout(timeout);start('online',0)
+    c.send({rule:rescue,seed:layoutSeed})
+   }
   })
-  c.on('data',s=>{if(c===conn)receive(s)})
+  c.on('data',s=>{
+   if(c!==conn)return
+   if(!host&&mode!=='online'&&typeof s?.rule==='boolean'&&Number.isInteger(s.seed)){
+    clearTimeout(timeout);start('online',1,s.rule,s.seed)
+   }else if(mode==='online')receive(s)
+  })
   c.on('close',fail);c.on('error',fail)
  }
 }
-popup.oncancel=()=>{if(peer&&!conn)start()}
+popup.oncancel=()=>{if(peer&&mode!=='online')start()}
 start();requestAnimationFrame(frame)

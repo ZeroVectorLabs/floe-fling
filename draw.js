@@ -69,6 +69,15 @@ orient();addEventListener('resize',orient)
 function island(){
  g.drawImage(tiles,0,0,960,620)
  const t=performance.now()/1200
+ for(const {x,y,w,h} of rails){
+  g.save();g.translate(x,y);if(h)g.rotate(Math.PI/2)
+  const length=w+h
+  round(-10,-7,length+20,22,11,'#00597988')
+  round(-10,-10,length+20,20,10,'#fff4db','#17436a',2.5)
+  for(let z=6;z<length-8;z+=32)round(z,-9,17,18,3,gradient(0,-9,0,9,'#ffa581','#ff5f55','#c73540'))
+  poly([[1,-5],[length-1,-5]],null,'#ffffff99',3)
+  g.restore()
+ }
  for(let i=0;i<58;i++){
  const x=55+(i*217)%837+Math.sin(i+t)*11,y=46+(i*147)%528
  const r=1+3*Math.max(0,Math.sin(t*2+i*3.8))**6
@@ -156,16 +165,99 @@ function animal(p,time){
 }
 let fx=[]
 function effect(type,x,y,value){
- fx.push({x,y,type,t:performance.now()})
- tone(type==='hit'?240+value*34:125)
+ fx.push({x,y,type,value,t:performance.now(),duration:type==='rescue'?1500:type==='splash'?1050:420})
+ tone(type==='rescue'?960:type==='hit'?240+value*34:125)
+ if(type==='splash'&&audio&&sound){
+  const length=Math.floor(audio.sampleRate*.45)
+  const buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0)
+  for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length)**3
+  const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain()
+  source.buffer=buffer;filter.frequency.value=2900;filter.frequency.exponentialRampToValueAtTime(350,audio.currentTime+.42)
+  gain.gain.value=.29;source.connect(filter).connect(gain).connect(audio.destination);source.start()
+ }
+}
+function wake(p,time){
+ const speed=Math.hypot(p.vx,p.vy)
+ if(speed<.4)return
+ g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(p.vy,p.vx))
+ for(let i=0;i<20;i++){
+  const u=(i*.173+time/450)%1
+  g.globalAlpha=(1-u)*Math.min(1,speed/4)
+  const x=-p.r*.48-u*speed*13,y=(i%2?1:-1)*(p.r*(.59+u*.66)+Math.sin(i)*6)
+  oval(x,y,4+i%4,2+i%3,'#dfffff',i%3?'#ffffff':'#3fbddd',1)
+ }
+ arc(0,0,p.r+3,-1.2,1.2,'#ffffffc9',4);g.restore()
+}
+function rescueMarker(p,n,time){
+ g.save();g.translate(p.x,p.y)
+ if(portrait)g.rotate(-Math.PI/2)
+ g.translate(p.r*.68,-p.r*.68+Math.sin(time/210)*2)
+ oval(0,2,20,20,'#123455')
+ oval(0,0,18,18,'#ff493c','#fff',2)
+ for(let i=0;i<4;i++)arc(0,0,15,i*1.571-.3,i*1.571+.3,'white',6)
+ oval(0,0,11,11,'#113659')
+ g.font='900 17px Arial';g.fillStyle='white';g.textAlign='center';g.fillText(n,0,6)
+ g.restore()
+}
+function spray(o,time){
+ const u=Math.max(0,(time-o.t)/o.duration),hit=o.type==='hit',back=o.type==='rescue'
+ const x=Math.min(910,Math.max(50,o.x)),y=Math.min(570,Math.max(50,o.y))
+ g.save();g.translate(x,y)
+ if(portrait)g.rotate(-Math.PI/2)
+ g.globalAlpha=1-u*u
+ if(!hit){
+  for(let i=0;i<3;i++){
+   const r=12+Math.max(0,u-i*.12)*102
+   oval(0,0,r,r*.68,null,i===0?'#ecffff':'#9ff8ff',6*(1-u)+1)
+  }
+  const h=Math.sin(Math.PI*Math.min(1,u*1.6))
+  if(h>0){
+   g.save();g.scale(.5+.7*h,h)
+   g.beginPath();g.moveTo(-55,10)
+   g.quadraticCurveTo(-46,-17,-72,-46)
+   g.bezierCurveTo(-38,-43,-38,-9,-31,-32)
+   g.bezierCurveTo(-18,-66,-46,-76,-33,-84)
+   g.bezierCurveTo(-14,-89,-12,-24,0,-44)
+   g.bezierCurveTo(14,-69,9,-108,26,-99)
+   g.bezierCurveTo(41,-90,7,-25,31,-31)
+   g.bezierCurveTo(55,-42,58,-72,72,-58)
+   g.quadraticCurveTo(47,-20,57,9)
+   g.quadraticCurveTo(0,33,-55,10)
+   paint(gradient(0,-92,0,18,'#fff','#8ef3ff','#23bdf0','#119eea55'),'#ecffff',4)
+   g.restore()
+  }
+ }
+ for(let i=0;i<(hit?15:36);i++){
+  const a=i*2.4,r=(hit?58:95+i%5*13)*u,dx=r*Math.cos(a),dy=r*Math.sin(a)*.7-Math.sin(u*Math.PI)*(hit?15:45+i%8*7)
+  const size=(hit?5:8)*(1-u)*(.6+i%3*.3)
+  oval(dx,dy,size,size*1.25,hit?'#ffdf54':back?'#8effbe':'#59dfff','white',1.5)
+ }
+ if(!hit){
+  g.translate(0,-26-38*u)
+  g.rotate(-.1)
+  g.textAlign='center';g.lineWidth=7;g.strokeStyle=ink;g.font='italic 1000 27px Arial'
+  const text=back?'+1 RESCUE!':'SPLASH!'
+  g.strokeText(text,0,0);g.fillStyle=back?'#91ffb7':'white';g.fillText(text,0,0)
+ }
+ g.restore()
 }
 function frame(time){
  g.clearRect(0,0,960,620);island()
+ for(const p of units)if(p.alive)wake(p,time)
  for(let p of units)if(p.alive){
  if(!moving&&!over&&p.team===side){
  oval(p.x,p.y,p.r+6+Math.sin(time/300)*2,p.r+6+Math.sin(time/300)*2,null,'#fff',3)
  }
- animal(p,time)
+ const revived=fx.find(o=>o.type==='rescue'&&o.value===p.id)
+ const jump=revived?Math.sin(Math.PI*Math.min(1,Math.max(0,time-revived.t)/600)):0
+ g.save()
+ g.translate(portrait?-jump*40:0,portrait?0:-jump*40)
+ animal({...p,r:p.r*(1+jump*.24)},time)
+ g.restore()
+ }
+ if(rescue)for(const p of units)if(p.alive&&p.team!==(mode==='local'?side:me)){
+  const n=units.filter(q=>q.heldBy===p.id).length
+  if(n)rescueMarker(p,n,time)
  }
  if(aim){
  const {id,x,y}=aim,p=units[id],len=Math.hypot(x,y),power=Math.min(1,len/FULL_POWER)
@@ -177,16 +269,7 @@ function frame(time){
  g.restore()
  }
  }
- fx=fx.filter(o=>time-o.t<620)
- for(let {x,y,t,type} of fx){
- const u=Math.max(0,(time-t)/620)
- g.save();g.globalAlpha=1-u
- if(type==='splash')oval(x,y,16+u*63,11+u*43,null,'white',7)
- for(let i=0;i<11;i++){
- const a=i*2.4,r=(type==='hit'?40:80)*u
- oval(x+r*Math.cos(a),y+r*Math.sin(a)-Math.sin(u*Math.PI)*24,6,6,type==='hit'?'#ffba31':'white')
- }
- g.restore()
- }
+ fx=fx.filter(o=>time-o.t<o.duration)
+ for(const o of fx)spray(o,time)
  requestAnimationFrame(frame)
 }

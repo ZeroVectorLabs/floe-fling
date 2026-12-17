@@ -7,14 +7,53 @@ function inside(x,y){
  }
  return on
 }
-function lineup(){
- const units=[]
- for(let team=0;team<2;team++){
-  for(let [x,y,r] of [[126,106,44],[133,242,50],[133,387,50],[126,515,44],[273,118,43],[320,254,42],[320,391,42],[273,518,43]]){
-   units.push({id:units.length,team,x:team?960-x:x,y,r,vx:0,vy:0,m:(r/35)**2,alive:true})
+// Each quadrant gets a pair from both teams. Share the seed over the room.
+function lineup(seed=1){
+ let state=seed>>>0
+ const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
+ function shuffle(items){
+  for(let i=items.length-1;i>0;i--){
+   const j=Math.floor(random()*(i+1))
+   ;[items[i],items[j]]=[items[j],items[i]]
+  }
+  return items
+ }
+ const slots=[[],[]]
+ for(let q=0;q<4;q++){
+  const first=random()<.5?0:1
+  for(let i=0;i<4;i++){
+   const col=(q%2)*2+i%2,row=(q>>1)*2+(i>>1)
+   const x=[147,364,596,813][col]+Math.round(random()*96-48)
+   const y=[117,248,372,503][row]+Math.round(random()*16-8)
+   slots[(first+i%2+(i>>1))%2].push({x,y})
   }
  }
+ const units=[]
+ for(let team=0;team<2;team++){
+  shuffle(slots[team]).forEach(({x,y},i)=>{
+   const r=[44,50,50,44,43,42,42,43][i]
+   units.push({id:units.length,team,x,y,homeX:x,homeY:y,r,vx:0,vy:0,m:(r/35)**2,alive:true})
+  })
+ }
  return units
+}
+const rails=[]
+for(const y of [22,598])for(const x of [170,601])rails.push({x,y,w:189,h:0})
+for(const x of [22,938])rails.push({x,y:189,w:0,h:242})
+function bank(p,event){
+ for(const rail of rails){
+  const dx=p.x-Math.max(rail.x,Math.min(rail.x+rail.w,p.x))
+  const dy=p.y-Math.max(rail.y,Math.min(rail.y+rail.h,p.y))
+  const radius=p.r+10,d2=dx*dx+dy*dy
+  if(d2>=radius*radius||d2===0)continue
+  const d=Math.sqrt(d2),nx=dx/d,ny=dy/d
+  const v=p.vx*nx+p.vy*ny
+  p.x+=nx*(radius-d);p.y+=ny*(radius-d)
+  if(v<0){
+   p.vx-=1.84*v*nx;p.vy-=1.84*v*ny
+   if(v< -1)event?.('hit',p.x-nx*p.r,p.y-ny*p.r,-v)
+  }
+ }
 }
 // Normalize pulls before sending them so screen size never changes a replay.
 const FULL_POWER=155
@@ -49,14 +88,45 @@ function tick(units,event){
   if(speed>1)event?.('hit',a.x+dx*a.r,a.y+dy*a.r,speed)
  }
  for(const p of active){
-  if(!inside(p.x,p.y)){p.alive=false;event?.('splash',p.x,p.y,p.team);continue}
+  bank(p,event)
+  if(!inside(p.x,p.y)){p.alive=false;p.out=true;event?.('splash',p.x,p.y,p.team);continue}
   const speed=Math.hypot(p.vx,p.vy)
   const drag=speed>.11?.994-.058/speed:0
   p.vx*=drag;p.vy*=drag
  }
  return active.some(p=>p.alive&&(p.vx||p.vy))
 }
-function plan(units){
+// Each knockout belongs to the launched float, including chain reactions.
+// Resolve only after all collisions, before scoring or checking for a winner.
+function resolveRescues(units,shooter,enabled){
+ const fallen=units.filter(p=>p.out)
+ if(!fallen.length)return []
+ const revived=[]
+ if(enabled){
+
+  for(const p of units){
+   if(p.heldBy==null||!units[p.heldBy].out)continue
+   const home={x:p.homeX,y:p.homeY}
+   const free=(x,y)=>units.every(q=>!q.alive||(q.x-x)**2+(q.y-y)**2>=(q.r+p.r+6)**2)
+   let spot=home
+   if(!free(home.x,home.y)){
+    let best=Infinity
+    for(let x=86;x<=874;x+=18)for(let y=86;y<=534;y+=18){
+     const d=(home.x-x)**2+(home.y-y)**2
+     if(d<best&&free(x,y)){best=d;spot={x,y}}
+    }
+   }
+   Object.assign(p,{alive:true,x:spot.x,y:spot.y,vx:0,vy:0,heldBy:null})
+   revived.push(p)
+  }
+ }
+ for(const p of fallen){
+  p.out=false
+  p.heldBy=enabled&&shooter.alive&&p.team!==shooter.team?shooter.id:null
+ }
+ return revived
+}
+function plan(units,rescue=false){
  let best=-Infinity,choice
  for(const p of units.filter(p=>p.team&&p.alive))for(const t of units.filter(p=>!p.team&&p.alive)){
   const angle=Math.atan2(t.y-p.y,t.x-p.x)
@@ -65,6 +135,7 @@ function plan(units){
    const test=units.map(s=>({...s}))
    launch(test[p.id],x,y)
    for(let k=0;k<240&&tick(test);k++);
+   resolveRescues(test,test[p.id],rescue)
    const score=test.reduce((n,s)=>n+(s.team?1:-1)*(s.alive?100-Math.hypot(s.x-480,s.y-300)/26:0),0)+Math.random()*10
    if(score>best){best=score;choice={id:p.id,x,y}}
   }
