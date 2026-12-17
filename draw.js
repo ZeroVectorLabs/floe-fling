@@ -44,12 +44,6 @@ function pool(){
  paint(null,'#caffff33',1+rand()*3)
  }
  for(let i=0;i<10;i++)poly([[i*137-320,0],[i*137-286,0],[i*137+90,620],[i*137-40,620]],'#ffffff0b')
- g.setLineDash([13,22]);poly([[480,0],[480,620]],null,'#ecffff66',5);g.setLineDash([])
- oval(480,310,83,83,'#0574a014','#ddffff6b',5)
- for(let j=0;j<8;j++){
- g.save();g.translate(480,310);g.rotate(j*Math.PI/4)
- g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-18,-25,0,-61);g.quadraticCurveTo(21,-28,0,0);paint('#ffffff40');g.restore()
- }
  g.restore()
  for(let i=80;i<920;i+=40)for(let y of [16,604])round(i-10,y-3,20,6,2,i%80?'#48c6dc':'#f2fcff')
  for(let i=72;i<560;i+=40)for(let x of [16,944])round(x-3,i,6,20,2,i%80===32?'#48c6dc':'#f2fcff')
