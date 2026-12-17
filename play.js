@@ -77,7 +77,8 @@ function receive(s){
 }
 function point(e){
  const r=ice.getBoundingClientRect()
- return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*620/r.height]
+ const u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height
+ return portrait?[v*960,(1-u)*620]:[u*960,v*620]
 }
 ice.onpointerdown=e=>{
  if(e.button!==0||!mine()||moving||aim||over)return

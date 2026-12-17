@@ -56,6 +56,16 @@ function pool(){
 }
 pool()
 const tiles=document.createElement('canvas');tiles.width=1920;tiles.height=1240;tiles.getContext('2d').drawImage(ice,0,0)
+let portrait
+function orient(){
+ portrait=matchMedia('(max-aspect-ratio:4/5)').matches
+ ice.width=portrait?1240:1920
+ ice.height=portrait?1920:1240
+ if(portrait)g.setTransform(0,2,-2,0,1240,0)
+ else g.setTransform(2,0,0,2,0,0)
+ g.lineCap=g.lineJoin='round'
+}
+orient();addEventListener('resize',orient)
 function island(){
  g.drawImage(tiles,0,0,960,620)
  const t=performance.now()/1200
@@ -70,7 +80,7 @@ function animal(p,time){
  const k=p.id%8,c=colors[p.team],dark=p.team?'#b51953':'#d27906'
  const [fur,shade]=[['#ffb132','#e26b18'],['#fffefa','#b6c5dc'],['#ffcd51','#ed8b2d'],['#ffbbbc','#ed7990'],['#c1cce3','#778cae'],['#abed58','#42af4c'],['#af6133','#6e351d'],['#fff3cd','#eaa668']][k]
  const coat=shine(0,-6,27,fur,shade)
- g.save();g.translate(p.x,p.y);g.scale(p.r/44,p.r/44)
+ g.save();g.translate(p.x,p.y);g.scale(p.r/44,p.r/44);if(portrait)g.rotate(-Math.PI/2)
  oval(2,7,48,46,'#07577844')
  oval(0,1,48,46,null,'#efffff77',1.5)
  g.rotate(Math.sin(time*.002+p.id*7)*.067+Math.max(-.3,Math.min(.3,p.vx*.052)))
