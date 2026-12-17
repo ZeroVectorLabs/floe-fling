@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.9svh,24px);background:radial-gradient(ellipse at 40% 10%,#35cecd,#168ebe 62%,#155392);color:white;font:800 16px "Avenir Next","Trebuchet MS",sans-serif;text-align:center;padding:12px 0 18px;user-select:none}
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+header,main{width:min(98vw,110svh,1250px)}
+header,.score,nav{display:flex;justify-content:space-between;align-items:center}
+header{padding:0 2%}
+h1{font:1000 italic clamp(28px,min(7.6vw,6.6svh),82px)/1 "Arial Black",Arial,sans-serif;letter-spacing:-.07em;margin:0;transform:rotate(-3deg);-webkit-text-stroke:.1em #11355f;paint-order:stroke fill;text-shadow:0 .1em #11355f,0 .16em #09306055}
+h1 span{color:#ffdb50}
+button,input{font:inherit;color:inherit}
+button{border:2px solid #103762;background:#f3ffff;color:#103762;border-radius:16px;padding:10px 20px;box-shadow:inset 0 -4px #b3e8ef,0 4px #103762;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px)}
+button:hover{filter:brightness(1.08)}
+header button,#reset{width:44px;height:44px;padding:0;font-size:24px;border-radius:50%}
+button.active{background:#ffdb50;box-shadow:inset 0 -4px #ffad37,0 4px #103762}
+.score{width:94%;margin:0 auto;gap:6px}
+.score>div{font-size:clamp(12px,2.2svh,21px);flex:1}
+#penguins,#seals{background:#103762;padding:7px 8px;border-radius:32px;box-shadow:0 3px #122952;max-width:28%;color:#ffdf5d}
+#seals{color:#ffaf98}
+#turn,#message{text-shadow:0 2px 2px #054674}
+#ice{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+#message{font-size:clamp(13px,2.1svh,19px);min-height:1.4em}
+nav{gap:10px}
+dialog{border:4px solid #153858;border-radius:26px;background:#edffff;color:#0b3659;box-shadow:0 8px #12345b;padding:22px;width:min(92vw,410px);font-size:16px}
+dialog::backdrop{background:#05274dbb}
+dialog button{margin:6px;padding:10px 14px}
+h2{margin:0 0 12px;font-size:29px}
+p{font-weight:600;line-height:1.5}
+input{background:white;text-transform:uppercase;letter-spacing:3px;width:140px;padding:12px;border:2px solid #37617b;text-align:center;border-radius:12px;user-select:text}
+#code{font-size:34px;letter-spacing:6px;user-select:text}
+@media(max-width:650px){header,main{width:100%}nav{gap:6px}button{padding:10px 12px;font-size:14px}.score{width:98%}.score>div{font-size:12px}#penguins,#seals{padding:8px 1px}header button,#reset{width:35px;height:35px;font-size:19px}body{gap:26px}}
+@media(max-height:520px) and (orientation:landscape){body{padding:3px;gap:4px}header{position:absolute;top:4px;width:100%}h1{display:none}main{width:113svh}nav{position:absolute;right:1%;flex-direction:column}nav button{padding:8px;font-size:12px}.score>div{font-size:12px}}

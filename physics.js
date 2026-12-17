@@ -1,0 +1,60 @@
+const edge=[[53,151],[139,63],[351,32],[479,66],[666,31],[826,66],[913,163],[927,346],[859,494],[717,555],[543,543],[434,576],[237,556],[109,511],[34,387]]
+function inside(x,y){
+ let on=false
+ for(let i=0,j=edge.length-1;i<edge.length;j=i++){
+  const [a,b]=edge[i],[c,d]=edge[j]
+  if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)on=!on
+ }
+ return on
+}
+function lineup(){
+ const units=[]
+ for(let team=0;team<2;team++){
+  for(let [x,y,r] of [[183,170,35],[158,310,42],[199,449,35],[312,222,31],[316,383,31]]){
+   units.push({id:units.length,team,x:team?960-x:x,y,r,vx:0,vy:0,m:(r/35)**2,alive:true})
+  }
+ }
+ return units
+}
+function launch(p,x,y){
+ const scale=10.8/Math.max(155,Math.hypot(x,y))/Math.sqrt(p.m)
+ p.vx=x*scale;p.vy=y*scale
+}
+function tick(units,event){
+ const active=units.filter(p=>p.alive)
+ for(const p of active){p.x+=p.vx;p.y+=p.vy}
+ for(const a of active)for(const b of active){
+  if(a.id>=b.id)continue
+  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.001,overlap=a.r+b.r-d
+  if(overlap<=0)continue
+  dx/=d;dy/=d
+  const speed=(a.vx-b.vx)*dx+(a.vy-b.vy)*dy,total=a.m+b.m
+  for(const [p,k] of [[a,-b.m/total],[b,a.m/total]]){
+   p.x+=dx*k*overlap;p.y+=dy*k*overlap
+   if(speed>0){p.vx+=1.91*speed*dx*k;p.vy+=1.91*speed*dy*k}
+  }
+  if(speed>1)event?.('hit',a.x+dx*a.r,a.y+dy*a.r,speed)
+ }
+ for(const p of active){
+  if(!inside(p.x,p.y)){p.alive=false;event?.('splash',p.x,p.y,p.team);continue}
+  const speed=Math.hypot(p.vx,p.vy)
+  const drag=speed>.11?.994-.058/speed:0
+  p.vx*=drag;p.vy*=drag
+ }
+ return active.some(p=>p.alive&&(p.vx||p.vy))
+}
+function plan(units){
+ let best=-Infinity,choice
+ for(const p of units.filter(p=>p.team&&p.alive))for(const t of units.filter(p=>!p.team&&p.alive)){
+  const angle=Math.atan2(t.y-p.y,t.x-p.x)
+  for(const offset of [0,.062,-.062])for(const power of [119,152]){
+   let x=Math.cos(angle+offset)*power,y=Math.sin(angle+offset)*power
+   const test=units.map(s=>({...s}))
+   launch(test[p.id],x,y)
+   for(let k=0;k<240&&tick(test);k++);
+   const score=test.reduce((n,s)=>n+(s.team?1:-1)*(s.alive?100-Math.hypot(s.x-480,s.y-300)/26:0),0)+Math.random()*10
+   if(score>best){best=score;choice={id:p.id,x,y}}
+  }
+ }
+ return choice
+}
