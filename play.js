@@ -49,6 +49,7 @@ function settle(){
  }else if(mode==='solo'&&side){
  cpuTimer=setTimeout(()=>{
   aim=plan(units)
+  $('message').textContent='CPU · '+species[aim.id%8]+' · '+powerPercent(aim.x,aim.y)+'% power'
   cpuTimer=setTimeout(()=>fire(aim),680)
  },550)
  }else if(pending){
@@ -86,24 +87,31 @@ ice.onpointerdown=e=>{
  const p=units.find(p=>p.alive&&p.team===side&&Math.hypot(p.x-x,p.y-y)<p.r+14)
  if(!p)return
  ice.setPointerCapture(e.pointerId)
- $('message').textContent=species[p.id%8]+' · Pull to aim';aim={id:p.id,x:0,y:0,pointer:e.pointerId}
+ $('message').textContent=species[p.id%8]+' · Pull to aim';aim={id:p.id,x:0,y:0,pointer:e.pointerId,startX:x,startY:y,sx:e.clientX,sy:e.clientY}
  tone(530)
 }
 ice.onpointermove=e=>{
  if(aim?.pointer!==e.pointerId)return
- const [x,y]=point(e),p=units[aim.id]
- aim.x=p.x-x;aim.y=p.y-y
- $('message').textContent=species[aim.id%8]+' · Power · '+Math.min(100,Math.round(Math.hypot(aim.x,aim.y)/1.55))+'%'
+ const [x,y]=point(e)
+ const dx=e.clientX-aim.sx,dy=e.clientY-aim.sy
+ // Distance along the pull ray before the pointer would leave the viewport.
+ const roomX=dx?(dx>0?innerWidth-aim.sx:-aim.sx)/dx:Infinity
+ const roomY=dy?(dy>0?innerHeight-aim.sy:-aim.sy)/dy:Infinity
+ const distance=Math.hypot(aim.startX-x,aim.startY-y)
+ const room=distance?distance*Math.min(roomX,roomY):96
+ Object.assign(aim,pullShot(aim.startX-x,aim.startY-y,room))
+ $('message').textContent=species[aim.id%8]+' · '+powerPercent(aim.x,aim.y)+'% power'
 }
 ice.onpointerup=e=>{
  if(aim?.pointer!==e.pointerId)return
- if(Math.hypot(aim.x,aim.y)>14)fire(aim)
+ ice.onpointermove(e)
+ if(Math.hypot(aim.x,aim.y)>0)fire(aim)
  else{aim=null;drawUI()}
 }
 ice.onpointercancel=e=>{if(aim?.pointer===e.pointerId){aim=null;drawUI()}}
 $('audio').onclick=()=>{sound=!sound;$('audio').textContent=sound?'♫':'×';tone(750)}
 const back=()=>btn('Back',()=>popup.close())
-$('help').onclick=()=>dialog('How to play','<p>Take turns launching one animal. Pull it away from your target and release. The arrow shows direction and strength. Let go near the center to cancel.</p><p>Small animals slide farther. Big ones hit harder. Knock the other team past the pool border while keeping yours safe. After 120 shots, the larger team wins.</p>',back())
+$('help').onclick=()=>dialog('How to play','<p>Take turns launching one animal. Pull it away from your target and release. The arrow shows direction and strength. Return to your starting point to cancel. You can reach 100% power. In solo mode the CPU tops out at 85%.</p><p>Small animals slide farther. Big ones hit harder. Knock the other team past the pool border while keeping yours safe. After 120 shots, the larger team wins.</p>',back())
 function change(fn){
  if(over||(!moving&&!turn&&mode!=='online'))return fn()
  dialog('Leave match?','<p>This ends the current game.</p>',back(),btn('Continue',fn,true))

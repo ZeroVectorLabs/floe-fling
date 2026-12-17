@@ -16,8 +16,21 @@ function lineup(){
  }
  return units
 }
+// Normalize pulls before sending them so screen size never changes a replay.
+const FULL_POWER=155
+function powerPercent(x,y){
+ return Math.min(100,Math.round(Math.hypot(x,y)*100/FULL_POWER))
+}
+function pullShot(dx,dy,room){
+ const distance=Math.hypot(dx,dy)
+ if(distance<8)return {x:0,y:0}
+ const fullDrag=Math.min(96,Math.max(12,room*.8))
+ const strength=Math.min(1,(distance-7)/(fullDrag-7))
+ const scale=FULL_POWER*strength/distance
+ return {x:dx*scale,y:dy*scale}
+}
 function launch(p,x,y){
- const scale=10.8/Math.max(155,Math.hypot(x,y))/Math.sqrt(p.m)
+ const scale=10.8/Math.max(FULL_POWER,Math.hypot(x,y))/Math.sqrt(p.m)
  p.vx=x*scale;p.vy=y*scale
 }
 function tick(units,event){
@@ -47,7 +60,7 @@ function plan(units){
  let best=-Infinity,choice
  for(const p of units.filter(p=>p.team&&p.alive))for(const t of units.filter(p=>!p.team&&p.alive)){
   const angle=Math.atan2(t.y-p.y,t.x-p.x)
-  for(const offset of [0,.062,-.062])for(const power of [119,152]){
+  for(const offset of [0,.062,-.062])for(const power of [FULL_POWER*.65,FULL_POWER*.85]){
    let x=Math.cos(angle+offset)*power,y=Math.sin(angle+offset)*power
    const test=units.map(s=>({...s}))
    launch(test[p.id],x,y)

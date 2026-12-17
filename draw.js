@@ -168,10 +168,10 @@ function frame(time){
  animal(p,time)
  }
  if(aim){
- const {id,x,y}=aim,p=units[id],len=Math.hypot(x,y),power=Math.min(1,len/155)
+ const {id,x,y}=aim,p=units[id],len=Math.hypot(x,y),power=Math.min(1,len/FULL_POWER)
  if(len>4){
  g.save();g.translate(p.x,p.y);g.rotate(Math.atan2(y,x))
- g.setLineDash([5,10]);poly([[0,0],[-Math.min(len,155),0]],null,ink,4);g.setLineDash([])
+ g.setLineDash([5,10]);poly([[0,0],[-Math.min(len,FULL_POWER),0]],null,ink,4);g.setLineDash([])
  const l=42+power*134
  poly([[p.r,-8],[l,-8],[l,-20],[l+28,0],[l,20],[l,8],[p.r,8]],power>.8?'#ff7956':'#ffda44',ink,4)
  g.restore()
